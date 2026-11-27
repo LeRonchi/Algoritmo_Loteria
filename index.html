@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador Interativo: Lottery vs. Stride Scheduling</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <div class="brand-bars" aria-hidden="true">
+          <span class="bar-a"></span>
+          <span class="bar-b"></span>
+          <span class="bar-c"></span>
+        </div>
+        <div>
+          <p class="hero-subtitle">Sistemas Operacionais • Escalonamento Proporcional</p>
+          <h1 class="hero-title">Lottery <span class="muted">vs.</span> Stride</h1>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <nav class="segmented-tabs" role="tablist" aria-label="Modos do simulador">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-action="switch-view" data-view="1">
+            <kbd>1</kbd> Algoritmos em Ação
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-action="switch-view" data-view="2">
+            <kbd>2</kbd> Servidor Multi-Usuário
+          </button>
+        </nav>
+
+        <div class="quantum-pill" aria-live="polite">
+          <span class="eyebrow">Quanta</span>
+          <span id="global-quantum-counter" class="quantum-value tabular-nums">#000</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-stack">
+    <!-- BARRA DE TRANSPORTE UNIFICADA -->
+    <section class="panel control-bar" aria-label="Controles da simulação">
+      <div class="exec-buttons">
+        <button type="button" class="btn btn-play" id="btn-play" data-action="toggle-play">
+          ▶ Play Contínuo
+        </button>
+        <div class="speed-group" role="group" aria-label="Velocidade da simulação">
+          <button type="button" class="speed-btn active" data-action="set-speed" data-speed="1">1x</button>
+          <button type="button" class="speed-btn" data-action="set-speed" data-speed="3">3x</button>
+          <button type="button" class="speed-btn" data-action="set-speed" data-speed="10">10x</button>
+        </div>
+      </div>
+
+      <div class="exec-buttons">
+        <button type="button" class="btn btn-primary" data-action="step" data-steps="1">+1 Quantum <kbd>Espaço</kbd></button>
+        <button type="button" class="btn btn-secondary" data-action="step" data-steps="25">+25 Quanta <kbd>Enter</kbd></button>
+        <button type="button" class="btn btn-ghost" data-action="reset">↺ Resetar <kbd>R</kbd></button>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ABA 1: ALGORITMOS EM AÇÃO (LOTTERY VS. STRIDE NAS PÁGINAS)
+         =================================================================== -->
+    <div id="view-1" class="view-stack">
+      <section class="cards-grid-3" id="pages-cards-grid" aria-label="Páginas escalonáveis"></section>
+
+      <section class="panel signature-bench">
+        <div class="panel-header-row">
+          <div>
+            <h2 class="section-title">Urna Proporcional • Vetor Ordenado Decrescentemente</h2>
+            <p class="section-desc">Busca linear do maior para o menor detentor de bilhetes (minimiza verificações)</p>
+          </div>
+          <div class="telemetry-pill tabular-nums" id="urn-1-telemetry">Aguardando sorteio...</div>
+        </div>
+
+        <div id="urn-1-mount" class="urn-wrapper"></div>
+
+        <div class="dispatch-connector">
+          <span>Trilha de Despacho da CPU (últimos 16 quanta)</span>
+          <div class="legend-inline" aria-hidden="true">
+            <span><i class="dot dot-a"></i> Página A</span>
+            <span><i class="dot dot-b"></i> Página B</span>
+            <span><i class="dot dot-c"></i> Página C</span>
+          </div>
+        </div>
+
+        <div class="timelines-stack">
+          <div class="timeline-row">
+            <div class="timeline-label">
+              <strong>Lottery</strong>
+              <span>Sorteio probabilístico</span>
+            </div>
+            <div class="timeline-slots" id="timeline-lottery"></div>
+          </div>
+
+          <div class="timeline-row">
+            <div class="timeline-label">
+              <strong>Stride</strong>
+              <span>Escalonamento determinístico</span>
+            </div>
+            <div class="timeline-slots" id="timeline-stride"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="bottom-split-grid">
+        <article class="panel">
+          <div class="panel-header-row">
+            <div>
+              <h2 class="section-title">Proporção Real vs. Meta Ideal (%)</h2>
+              <p class="section-desc">Convergência estatística ao longo dos quanta executados</p>
+            </div>
+          </div>
+          <div id="chart-1-mount" class="svg-chart-box"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header-row">
+            <div>
+              <h2 class="section-title">Tabela Determinística Stride</h2>
+              <p class="section-desc">Executa sempre a página ativa com menor <strong>Pass</strong></p>
+            </div>
+            <span class="const-badge">C = 10.000</span>
+          </div>
+          <div class="table-wrap">
+            <table class="stride-table">
+              <thead>
+                <tr>
+                  <th>Página</th>
+                  <th class="num">Tickets</th>
+                  <th class="num">Stride</th>
+                  <th class="num">Pass Atual</th>
+                </tr>
+              </thead>
+              <tbody id="stride-tbody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </div>
+
+    <!-- ===================================================================
+         ABA 2: SERVIDOR MULTI-USUÁRIO (HIERARQUIA DE MOEDAS / CURRENCIES)
+         =================================================================== -->
+    <div id="view-2" class="view-stack hidden">
+      <div class="panel currency-banner">
+        <strong>Hierarquia de Moedas (Currencies):</strong> O servidor garante fatias fixas entre usuários (<strong>50% / 30% / 20%</strong>). Inflacionar tickets locais apenas subdivide a cota do próprio usuário — nunca rouba CPU dos vizinhos.
+      </div>
+
+      <section class="cards-grid-3" id="server-users-grid" aria-label="Usuários do servidor"></section>
+
+      <section class="panel signature-bench">
+        <div class="panel-header-row">
+          <div>
+            <h2 class="section-title">Sorteio Global de Cotas • Nível 1 (Usuários)</h2>
+            <p class="section-desc">Vetor ordenado por cota global → depois resolve a carga interna do usuário vencedor</p>
+          </div>
+          <div class="telemetry-pill tabular-nums" id="urn-2-telemetry">Aguardando despacho...</div>
+        </div>
+
+        <div id="urn-2-mount" class="urn-wrapper"></div>
+
+        <div class="dispatch-connector">
+          <span>Trilha de Despacho do Servidor (últimos 16 quanta)</span>
+          <div class="legend-inline" aria-hidden="true">
+            <span><i class="dot dot-a"></i> Produção (50%)</span>
+            <span><i class="dot dot-b"></i> Dev Ana (30%)</span>
+            <span><i class="dot dot-c"></i> Dev Carlos (20%)</span>
+          </div>
+        </div>
+
+        <div class="timelines-stack">
+          <div class="timeline-row">
+            <div class="timeline-label">
+              <strong>CPU Servidor</strong>
+              <span>Isolamento por moeda</span>
+            </div>
+            <div class="timeline-slots" id="timeline-server"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header-row">
+          <div>
+            <h2 class="section-title">Isolamento de Cota por Usuário (%)</h2>
+            <p class="section-desc">Comparação entre a cota global garantida e a CPU efetivamente recebida</p>
+          </div>
+        </div>
+        <div id="chart-2-mount" class="svg-chart-box"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="shortcuts-list">
+        <span><kbd>Espaço</kbd> +1 Quantum</span>
+        <span><kbd>Enter</kbd> +25 Quanta</span>
+        <span><kbd>P</kbd> Play/Pause</span>
+        <span><kbd>1</kbd>/<kbd>2</kbd> Abas</span>
+        <span><kbd>R</kbd> Reset</span>
+      </div>
+      <span>Waldspurger &amp; Weihl (OSDI '94 / MIT '95)</span>
+    </div>
+  </footer>
+
+  <script src="scheduler-engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
